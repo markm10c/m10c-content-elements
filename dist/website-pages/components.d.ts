@@ -28,11 +28,14 @@ type Props = {
     imageField?: FieldProp<string | null>;
     renderImageField?: (field: FieldProp<string | null>) => React.ReactNode;
     imagePreviewUrl?: string;
+    /** The site's favicon, shown next to the URL in the search preview (search
+     * engines use the favicon here, not the social/OG image). */
+    faviconUrl?: string;
     fallbackTitle: string;
     siteName?: string;
     isSaving?: boolean;
     onPublish: () => void;
 };
-declare function SeoEditor({ pageTitleField, descriptionField, imageField, renderImageField, imagePreviewUrl, fallbackTitle, siteName, isSaving, onPublish, }: Props): React.JSX.Element;
+declare function SeoEditor({ pageTitleField, descriptionField, imageField, renderImageField, imagePreviewUrl, faviconUrl, fallbackTitle, siteName, isSaving, onPublish, }: Props): React.JSX.Element;
 
 export { BlocksField, PageEditor, SeoEditor };

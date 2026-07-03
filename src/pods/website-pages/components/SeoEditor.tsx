@@ -11,6 +11,9 @@ type Props = {
   imageField?: FieldProp<string | null>;
   renderImageField?: (field: FieldProp<string | null>) => React.ReactNode;
   imagePreviewUrl?: string;
+  /** The site's favicon, shown next to the URL in the search preview (search
+   * engines use the favicon here, not the social/OG image). */
+  faviconUrl?: string;
   fallbackTitle: string;
   siteName?: string;
   isSaving?: boolean;
@@ -50,6 +53,7 @@ export default function SeoEditor({
   imageField,
   renderImageField,
   imagePreviewUrl,
+  faviconUrl,
   fallbackTitle,
   siteName = '',
   isSaving,
@@ -117,10 +121,11 @@ export default function SeoEditor({
                         borderRadius: '4px',
                         bgcolor: 'grey.300',
                         flexShrink: 0,
-                        backgroundImage: imagePreviewUrl
-                          ? `url(${imagePreviewUrl})`
+                        backgroundImage: faviconUrl
+                          ? `url(${faviconUrl})`
                           : undefined,
-                        backgroundSize: 'cover',
+                        backgroundSize: 'contain',
+                        backgroundRepeat: 'no-repeat',
                         backgroundPosition: 'center',
                       }}
                     />

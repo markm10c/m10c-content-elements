@@ -377,6 +377,7 @@ function SeoEditor({
   imageField,
   renderImageField,
   imagePreviewUrl,
+  faviconUrl,
   fallbackTitle,
   siteName = "",
   isSaving,
@@ -444,8 +445,9 @@ function SeoEditor({
                             borderRadius: "4px",
                             bgcolor: "grey.300",
                             flexShrink: 0,
-                            backgroundImage: imagePreviewUrl ? `url(${imagePreviewUrl})` : void 0,
-                            backgroundSize: "cover",
+                            backgroundImage: faviconUrl ? `url(${faviconUrl})` : void 0,
+                            backgroundSize: "contain",
+                            backgroundRepeat: "no-repeat",
                             backgroundPosition: "center"
                           }
                         }
