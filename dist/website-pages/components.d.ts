@@ -17,10 +17,12 @@ type Props$1 = {
     previewUrl: string;
     pagePath: string;
     previewContent: Record<string, unknown>;
+    /** CMS paths that are global pages (footer, navigation, …). */
+    globalPagePaths?: readonly string[];
     isSaving?: boolean;
     onPublish: () => void;
 };
-declare function PageEditor({ blockTypes, field, renderers, previewUrl, pagePath, previewContent, isSaving, onPublish, }: Props$1): React.JSX.Element;
+declare function PageEditor({ blockTypes, field, renderers, previewUrl, pagePath, previewContent, globalPagePaths, isSaving, onPublish, }: Props$1): React.JSX.Element;
 
 type Props = {
     pageTitleField: FieldProp<string | null>;

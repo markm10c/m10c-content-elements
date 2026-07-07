@@ -29,6 +29,9 @@ const PREVIEW_WIDTHS = {
   mobile: 375,
 } as const;
 
+// Global pages (footer, navigation, …) have no route, so preview them on home.
+const GLOBAL_PREVIEW_PATH = 'home';
+
 type Props = {
   blockTypes: readonly BlockTypeInput[];
   field: FieldProp<Block[]>;
@@ -37,6 +40,8 @@ type Props = {
   previewUrl: string;
   pagePath: string;
   previewContent: Record<string, unknown>;
+  /** CMS paths that are global pages (footer, navigation, …). */
+  globalPagePaths?: readonly string[];
   isSaving?: boolean;
   onPublish: () => void;
 };
@@ -48,6 +53,7 @@ export default function PageEditor({
   previewUrl,
   pagePath,
   previewContent,
+  globalPagePaths = [],
   isSaving,
   onPublish,
 }: Props) {
@@ -55,14 +61,18 @@ export default function PageEditor({
   const [previewWidth, setPreviewWidth] =
     React.useState<PreviewWidth>('desktop');
 
+  const isGlobal = globalPagePaths.includes(pagePath);
+  const routePath = isGlobal ? GLOBAL_PREVIEW_PATH : pagePath;
+
   const { iframeRef } = usePreviewSender({
     previewUrl,
     pagePath,
     content: previewContent,
+    globals: isGlobal ? { [pagePath]: previewContent } : undefined,
   });
 
   const previewSrc = `${previewUrl}/${
-    pagePath === 'home' ? '' : pagePath
+    routePath === 'home' ? '' : routePath
   }?preview`;
 
   return (

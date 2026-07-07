@@ -7,6 +7,8 @@ type UsePreviewSenderConfig = {
   pagePath: string;
   /** The current form content to send to the preview */
   content: Record<string, unknown>;
+  /** Global content (footer, navigation, …) keyed by page path. */
+  globals?: Record<string, unknown>;
 };
 
 type UsePreviewSenderResult = {
@@ -20,9 +22,14 @@ export default function usePreviewSender(
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const contentRef = useRef(config.content);
   contentRef.current = config.content;
+  const globalsRef = useRef(config.globals);
+  globalsRef.current = config.globals;
 
   const sendContent = useCallback(
-    (content: Record<string, unknown>) => {
+    (
+      content: Record<string, unknown>,
+      globals: Record<string, unknown> | undefined,
+    ) => {
       const iframe = iframeRef.current;
       if (!iframe?.contentWindow || !config.previewUrl) return;
 
@@ -31,6 +38,7 @@ export default function usePreviewSender(
           type: 'm10c-cms-preview',
           content,
           pagePath: config.pagePath,
+          globals,
         },
         config.previewUrl,
       );
@@ -41,7 +49,7 @@ export default function usePreviewSender(
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
       if (event.data?.type === 'm10c-cms-preview-ready') {
-        sendContent(contentRef.current);
+        sendContent(contentRef.current, globalsRef.current);
       }
     }
 
@@ -50,8 +58,8 @@ export default function usePreviewSender(
   }, [sendContent]);
 
   useEffect(() => {
-    sendContent(config.content);
-  }, [config.content, sendContent]);
+    sendContent(config.content, config.globals);
+  }, [config.content, config.globals, sendContent]);
 
   return { iframeRef };
 }

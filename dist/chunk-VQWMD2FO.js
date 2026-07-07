@@ -4,15 +4,18 @@ function usePreviewSender(config) {
   const iframeRef = useRef(null);
   const contentRef = useRef(config.content);
   contentRef.current = config.content;
+  const globalsRef = useRef(config.globals);
+  globalsRef.current = config.globals;
   const sendContent = useCallback(
-    (content) => {
+    (content, globals) => {
       const iframe = iframeRef.current;
       if (!iframe?.contentWindow || !config.previewUrl) return;
       iframe.contentWindow.postMessage(
         {
           type: "m10c-cms-preview",
           content,
-          pagePath: config.pagePath
+          pagePath: config.pagePath,
+          globals
         },
         config.previewUrl
       );
@@ -22,19 +25,19 @@ function usePreviewSender(config) {
   useEffect(() => {
     function handleMessage(event) {
       if (event.data?.type === "m10c-cms-preview-ready") {
-        sendContent(contentRef.current);
+        sendContent(contentRef.current, globalsRef.current);
       }
     }
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
   }, [sendContent]);
   useEffect(() => {
-    sendContent(config.content);
-  }, [config.content, sendContent]);
+    sendContent(config.content, config.globals);
+  }, [config.content, config.globals, sendContent]);
   return { iframeRef };
 }
 
 export {
   usePreviewSender
 };
-//# sourceMappingURL=chunk-E4KLHLPV.js.map
+//# sourceMappingURL=chunk-VQWMD2FO.js.map

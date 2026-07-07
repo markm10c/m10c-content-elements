@@ -1,6 +1,6 @@
 import {
   usePreviewSender
-} from "../chunk-E4KLHLPV.js";
+} from "../chunk-VQWMD2FO.js";
 
 // src/pods/website-pages/components/BlocksField.tsx
 import { Card, CardContent, Divider, Stack, Typography } from "@mui/material";
@@ -170,6 +170,7 @@ var PREVIEW_WIDTHS = {
   tablet: 768,
   mobile: 375
 };
+var GLOBAL_PREVIEW_PATH = "home";
 function PageEditor({
   blockTypes,
   field,
@@ -177,17 +178,21 @@ function PageEditor({
   previewUrl,
   pagePath,
   previewContent,
+  globalPagePaths = [],
   isSaving,
   onPublish
 }) {
   const [showPreview, setShowPreview] = React2.useState(true);
   const [previewWidth, setPreviewWidth] = React2.useState("desktop");
+  const isGlobal = globalPagePaths.includes(pagePath);
+  const routePath = isGlobal ? GLOBAL_PREVIEW_PATH : pagePath;
   const { iframeRef } = usePreviewSender({
     previewUrl,
     pagePath,
-    content: previewContent
+    content: previewContent,
+    globals: isGlobal ? { [pagePath]: previewContent } : void 0
   });
-  const previewSrc = `${previewUrl}/${pagePath === "home" ? "" : pagePath}?preview`;
+  const previewSrc = `${previewUrl}/${routePath === "home" ? "" : routePath}?preview`;
   return /* @__PURE__ */ jsxs2(Box, { sx: { flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
     /* @__PURE__ */ jsxs2(Stack2, { direction: "row", sx: { flex: 1, overflow: "hidden" }, children: [
       /* @__PURE__ */ jsxs2(
