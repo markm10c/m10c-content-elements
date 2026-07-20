@@ -10,7 +10,7 @@ cards. Each block has a `type` and a `data` object. The admin app edits this
 list of blocks; the web app reads it and renders each block. The shared `Block`
 types keep both sides in agreement on the shape of that data.
 
-## Admin app — editing
+## Admin editor
 
 The editor is two components:
 
@@ -39,32 +39,29 @@ Each block field can be rendered with a custom input by passing `renderers`
 (e.g. a rich-text or image-upload field for certain field kinds); otherwise a
 default input is used.
 
-## Web app — rendering
+## Website data fetching
 
 Fetch the page on the server, pass it to `useWebsiteData` as `initialData`, and
 render the blocks it returns:
 
 ```typescript
-import { useWebsiteData } from 'm10c-content-elements/website-pages/hooks';
-import type { Block } from 'm10c-content-elements/website-pages/types';
+import { useWebsiteData } from "m10c-content-elements/website-pages/hooks";
+import type { Block } from "m10c-content-elements/website-pages/types";
 
-const { data } = useWebsiteData({ path: 'about', initialData });
+const { data } = useWebsiteData({ path: "about", initialData });
 const blocks = data.blocks as Block[];
 // render each block by its type…
 ```
 
 `useWebsiteData` returns the server-fetched content for the live page, and
 transparently swaps in preview content when the page is open inside the editor
-(see below). The web app doesn't fetch again on the client — the server data is
-the source of truth for the published page.
+(see below).
 
 ## Live preview
 
 While editing, the admin shows the web app in an iframe and streams the
 in-progress edits into it, so the page updates instantly without saving. The
-admin side is handled by `PageEditor`; the web side by `useWebsiteData` — neither
-app needs extra setup.
+admin side is handled by `PageEditor`; the web side by `useWebsiteData` — neither app needs extra setup.
 
 The only requirement is that the admin's `previewUrl` is set to the web app's
-exact origin (matching scheme, host, and port), since that's the page the editor
-loads and sends edits to.
+exact origin (matching scheme, host, and port), since that's the page the editor loads and sends edits to.
