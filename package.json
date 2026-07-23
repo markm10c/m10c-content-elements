@@ -1,6 +1,6 @@
 {
   "name": "@m10c/content-elements",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "CMS content elements bundle (block editor, SEO, variants)",
   "license": "MIT",
   "repository": {
