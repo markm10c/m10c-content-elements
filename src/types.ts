@@ -1,9 +1,5 @@
 export type SimpleFieldKind =
-  | 'text'
-  | 'textarea'
-  | 'richtext'
-  | 'markdown'
-  | 'image';
+  'text' | 'textarea' | 'richtext' | 'markdown' | 'image';
 
 export type SimpleField = {
   kind: SimpleFieldKind;

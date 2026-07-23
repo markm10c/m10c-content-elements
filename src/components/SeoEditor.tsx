@@ -63,16 +63,22 @@ export default function SeoEditor({
   const description = descriptionField.value ?? '';
 
   return (
-    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+    <Box
+      sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
+    >
       <Box
-        sx={{ flex: 1, overflow: 'auto', p: 4, pb: 10, bgcolor: 'background.level1' }}
+        sx={{
+          flex: 1,
+          overflow: 'auto',
+          p: 4,
+          pb: 10,
+          bgcolor: 'background.level1',
+        }}
       >
         <Stack direction="row" sx={{ gap: '56px', justifyContent: 'center' }}>
           <Stack sx={{ width: 571 }} spacing={3}>
             <Stack spacing={1}>
-              <Typography variant="subtitle2">
-                Page Title
-              </Typography>
+              <Typography variant="subtitle2">Page Title</Typography>
               <FieldText
                 field={pageTitleField}
                 hiddenLabel
@@ -82,9 +88,7 @@ export default function SeoEditor({
               <CharacterCount value={pageTitle} min={45} max={60} />
             </Stack>
             <Stack spacing={1}>
-              <Typography variant="subtitle2">
-                Description
-              </Typography>
+              <Typography variant="subtitle2">Description</Typography>
               <FieldText
                 field={descriptionField}
                 hiddenLabel
@@ -100,9 +104,7 @@ export default function SeoEditor({
 
           <Stack sx={{ width: 555 }} spacing={3}>
             <Stack spacing={1}>
-              <Typography variant="subtitle2">
-                Search Preview
-              </Typography>
+              <Typography variant="subtitle2">Search Preview</Typography>
               <Box
                 sx={{
                   bgcolor: 'white',
@@ -176,9 +178,7 @@ export default function SeoEditor({
               </Box>
             </Stack>
             <Stack spacing={1}>
-              <Typography variant="subtitle2">
-                Social Media Preview
-              </Typography>
+              <Typography variant="subtitle2">Social Media Preview</Typography>
               <Box
                 sx={{
                   bgcolor: 'white',

@@ -159,7 +159,12 @@ function SimpleFieldRenderer({
   if (customRenderer) {
     return (
       <>
-        {customRenderer({ name: fieldKey, label, value: stringValue, onChange })}
+        {customRenderer({
+          name: fieldKey,
+          label,
+          value: stringValue,
+          onChange,
+        })}
       </>
     );
   }

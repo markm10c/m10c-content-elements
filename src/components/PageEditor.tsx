@@ -76,7 +76,9 @@ export default function PageEditor({
   }?preview`;
 
   return (
-    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+    <Box
+      sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
+    >
       <Stack direction="row" sx={{ flex: 1, overflow: 'hidden' }}>
         <Box
           sx={{

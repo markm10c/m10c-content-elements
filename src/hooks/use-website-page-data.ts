@@ -68,6 +68,7 @@ export default function useWebsitePageData(
       setApiData(result);
       setIsLoading(false);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPreview, config.initialData, config.fetchData, config.path]);
 
   return {

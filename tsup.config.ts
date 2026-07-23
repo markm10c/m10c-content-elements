@@ -2,9 +2,9 @@ import { defineConfig } from 'tsup';
 
 export default defineConfig({
   entry: {
-    'website-pages/components': 'src/pods/website-pages/components/index.ts',
-    'website-pages/hooks': 'src/pods/website-pages/hooks/index.ts',
-    'website-pages/types': 'src/pods/website-pages/types.ts',
+    components: 'src/components/index.ts',
+    hooks: 'src/hooks/index.ts',
+    types: 'src/types.ts',
   },
   format: ['esm'],
   dts: true,
@@ -14,6 +14,7 @@ export default defineConfig({
     'react',
     'react-dom',
     'react-typed-form',
+    'date-fns',
     '@mui/material',
     '@mui/icons-material',
     'm10c-mui-kit',
