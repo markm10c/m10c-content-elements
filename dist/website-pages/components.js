@@ -3,11 +3,34 @@ import {
 } from "../chunk-VQWMD2FO.js";
 
 // src/pods/website-pages/components/BlocksField.tsx
-import { Card, CardContent, Divider, Stack, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import CloseIcon from "@mui/icons-material/Close";
+import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import {
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  IconButton,
+  Stack,
+  Typography
+} from "@mui/material";
 import { FieldText } from "m10c-mui-kit/form";
 import React from "react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-function BlocksField({ blockTypes, field, renderers }) {
+function BlocksField({
+  blockTypes,
+  field,
+  renderers,
+  previews,
+  icons
+}) {
   const blocks = field.value ?? [];
   const blockTypesByKey = React.useMemo(
     () => Object.fromEntries(
@@ -26,24 +49,61 @@ function BlocksField({ blockTypes, field, renderers }) {
       block,
       blockType: blockTypesByKey[block.type],
       renderers,
+      previews,
+      icons,
       onChange: (next) => updateBlock(index, next)
     },
     index
   )) });
 }
-function BlockCard({ block, blockType, renderers, onChange }) {
+function BlockCard({
+  block,
+  blockType,
+  renderers,
+  previews,
+  icons,
+  onChange
+}) {
   function updateData(key, value) {
     onChange({ ...block, data: { ...block.data, [key]: value } });
   }
+  const fields = blockType?.fields ?? {};
+  const headerFieldKeys = new Set(
+    Object.values(fields).flatMap(
+      (fieldDef) => fieldDef.kind === "list" ? fieldDef.headerFieldKeys ?? [] : []
+    )
+  );
+  function renderHeaderFields(fieldDef) {
+    if (fieldDef.kind !== "list" || !fieldDef.headerFieldKeys?.length) {
+      return void 0;
+    }
+    const claimed = fieldDef.headerFieldKeys;
+    return /* @__PURE__ */ jsx(Fragment, { children: Object.entries(fields).filter(([key]) => claimed.includes(key)).map(
+      ([key, headerFieldDef]) => headerFieldDef.kind === "list" ? null : /* @__PURE__ */ jsx(
+        SimpleFieldRenderer,
+        {
+          fieldKey: key,
+          fieldDef: headerFieldDef,
+          value: block.data[key],
+          renderers,
+          onChange: (value) => updateData(key, value)
+        },
+        key
+      )
+    ) });
+  }
   return /* @__PURE__ */ jsx(Card, { children: /* @__PURE__ */ jsx(CardContent, { sx: { p: 2.5, "&:last-child": { pb: 2.5 } }, children: /* @__PURE__ */ jsxs(Stack, { spacing: 2, children: [
-    /* @__PURE__ */ jsx(Typography, { variant: "subtitle1", children: blockType?.label ?? `Unknown block: ${block.type}` }),
-    blockType ? Object.entries(blockType.fields).map(([key, fieldDef]) => /* @__PURE__ */ jsx(
+    !blockType?.hideLabel && /* @__PURE__ */ jsx(Typography, { variant: "subtitle1", children: blockType?.label ?? `Unknown block: ${block.type}` }),
+    blockType ? Object.entries(blockType.fields).filter(([key]) => !headerFieldKeys.has(key)).map(([key, fieldDef]) => /* @__PURE__ */ jsx(
       BlockFieldRenderer,
       {
         fieldKey: key,
         fieldDef,
         value: block.data[key],
         renderers,
+        previews,
+        icons,
+        headerSlot: renderHeaderFields(fieldDef),
         onChange: (value) => updateData(key, value)
       },
       key
@@ -59,6 +119,9 @@ function BlockFieldRenderer({
   fieldDef,
   value,
   renderers,
+  previews,
+  icons,
+  headerSlot,
   onChange
 }) {
   if (fieldDef.kind === "list") {
@@ -68,6 +131,9 @@ function BlockFieldRenderer({
         fieldDef,
         value: Array.isArray(value) ? value : [],
         renderers,
+        previews,
+        icons,
+        headerSlot,
         onChange
       }
     );
@@ -92,7 +158,7 @@ function SimpleFieldRenderer({
   onChange
 }) {
   const stringValue = typeof value === "string" ? value : null;
-  const label = labelOverride ?? fieldDef.label ?? fieldKey;
+  const label = labelOverride ?? fieldLabel(fieldDef, fieldKey);
   const customRenderer = renderers?.[fieldDef.kind];
   if (customRenderer) {
     return /* @__PURE__ */ jsx(Fragment, { children: customRenderer({ name: fieldKey, label, value: stringValue, onChange }) });
@@ -118,13 +184,18 @@ function SimpleFieldRenderer({
     )
   ] });
 }
-function ListFieldRenderer({
+function fieldLabel(fieldDef, fallback) {
+  return `${fieldDef.label ?? fallback}${fieldDef.required ? "*" : ""}`;
+}
+function ListFieldRenderer(props) {
+  return props.fieldDef.variant === "cards" ? /* @__PURE__ */ jsx(ListCards, { ...props }) : /* @__PURE__ */ jsx(ListInline, { ...props });
+}
+function ListInline({
   fieldDef,
-  value,
+  value: items,
   renderers,
   onChange
 }) {
-  const items = value;
   const itemLabel = fieldDef.itemLabel ?? fieldDef.label ?? "Item";
   function updateItem(index, next) {
     const updated = items.slice();
@@ -140,12 +211,244 @@ function ListFieldRenderer({
         fieldDef: subFieldDef,
         value: item[subKey],
         renderers,
-        labelOverride: `${subFieldDef.label ?? subKey} ${itemLabel} ${index + 1}`,
+        labelOverride: `${fieldLabel(subFieldDef, subKey)} ${itemLabel} ${index + 1}`,
         onChange: (subValue) => updateItem(index, { ...item, [subKey]: subValue })
       },
       subKey
     ))
   ] }, index)) });
+}
+function ListCards({
+  fieldDef,
+  value: items,
+  renderers,
+  previews,
+  icons,
+  headerSlot,
+  onChange
+}) {
+  const [editedIndex, setEditedIndex] = React.useState(null);
+  const [isAdding, setIsAdding] = React.useState(false);
+  const [draggedIndex, setDraggedIndex] = React.useState(null);
+  const itemLabel = fieldDef.itemLabel ?? "item";
+  const editedItem = editedIndex === null ? void 0 : items[editedIndex];
+  const { maxItems, minItems } = fieldDef;
+  const isFull = maxItems !== void 0 && items.length >= maxItems;
+  const canDelete = items.length > (minItems ?? 0);
+  function replaceItem(index, next) {
+    const updated = items.slice();
+    updated[index] = next;
+    onChange(updated);
+  }
+  function deleteItem(index) {
+    onChange(items.filter((_, i) => i !== index));
+  }
+  function moveItem(from, to) {
+    const updated = items.slice();
+    const [moved] = updated.splice(from, 1);
+    if (moved === void 0) return;
+    updated.splice(to, 0, moved);
+    onChange(updated);
+  }
+  return /* @__PURE__ */ jsxs(Stack, { spacing: 1.5, children: [
+    /* @__PURE__ */ jsxs(Stack, { direction: "row", alignItems: "center", justifyContent: "space-between", children: [
+      /* @__PURE__ */ jsx(Typography, { variant: "subtitle1", children: fieldLabel(fieldDef, itemLabel) }),
+      /* @__PURE__ */ jsx(
+        Button,
+        {
+          size: "small",
+          startIcon: /* @__PURE__ */ jsx(AddIcon, {}),
+          disabled: isFull,
+          onClick: () => setIsAdding(true),
+          children: "Add"
+        }
+      )
+    ] }),
+    maxItems !== void 0 && /* @__PURE__ */ jsxs(Typography, { variant: "body2", color: "text.secondary", children: [
+      items.length,
+      " of ",
+      maxItems,
+      " ",
+      itemLabel,
+      "(s) added. You can add up to",
+      " ",
+      maxItems,
+      " ",
+      itemLabel,
+      "s."
+    ] }),
+    headerSlot,
+    items.map((item, index) => /* @__PURE__ */ jsx(
+      ListItemCard,
+      {
+        fieldDef,
+        item,
+        previews,
+        icons,
+        onEdit: () => setEditedIndex(index),
+        onDragStart: () => setDraggedIndex(index),
+        onDragEnd: () => setDraggedIndex(null),
+        onDrop: () => {
+          if (draggedIndex !== null && draggedIndex !== index) {
+            moveItem(draggedIndex, index);
+          }
+          setDraggedIndex(null);
+        }
+      },
+      index
+    )),
+    editedIndex !== null && editedItem !== void 0 && /* @__PURE__ */ jsx(
+      ListItemDialog,
+      {
+        title: `Edit ${fieldDef.label ?? itemLabel}`,
+        fieldDef,
+        item: editedItem,
+        renderers,
+        confirmLabel: "Save",
+        onDelete: canDelete ? () => {
+          deleteItem(editedIndex);
+          setEditedIndex(null);
+        } : void 0,
+        onConfirm: (next) => {
+          replaceItem(editedIndex, next);
+          setEditedIndex(null);
+        },
+        onClose: () => setEditedIndex(null)
+      }
+    ),
+    isAdding && /* @__PURE__ */ jsx(
+      ListItemDialog,
+      {
+        title: `Add ${fieldDef.label ?? itemLabel}`,
+        fieldDef,
+        item: {},
+        renderers,
+        confirmLabel: "Create",
+        onConfirm: (next) => {
+          onChange([...items, next]);
+          setIsAdding(false);
+        },
+        onClose: () => setIsAdding(false)
+      }
+    )
+  ] });
+}
+function ListItemCard({
+  fieldDef,
+  item,
+  previews,
+  icons,
+  onEdit,
+  onDragStart,
+  onDragEnd,
+  onDrop
+}) {
+  const [isDraggable, setIsDraggable] = React.useState(false);
+  return /* @__PURE__ */ jsxs(
+    Stack,
+    {
+      direction: "row",
+      spacing: 1,
+      alignItems: "flex-start",
+      draggable: isDraggable,
+      onDragStart,
+      onDragEnd: () => {
+        setIsDraggable(false);
+        onDragEnd();
+      },
+      onDragOver: (event) => event.preventDefault(),
+      onDrop,
+      sx: { p: 2, borderRadius: 1, bgcolor: "grey.100" },
+      children: [
+        /* @__PURE__ */ jsx(
+          Box,
+          {
+            onMouseDown: () => setIsDraggable(true),
+            onMouseUp: () => setIsDraggable(false),
+            sx: { display: "flex", color: "primary.main", cursor: "grab" },
+            children: icons?.drag ?? /* @__PURE__ */ jsx(DragIndicatorIcon, { fontSize: "small" })
+          }
+        ),
+        /* @__PURE__ */ jsx(Stack, { spacing: 1.5, sx: { flex: 1, minWidth: 0 }, children: Object.entries(fieldDef.itemFields).map(([subKey, subFieldDef]) => {
+          const value = typeof item[subKey] === "string" ? item[subKey] : null;
+          const preview = previews?.[subFieldDef.kind];
+          return /* @__PURE__ */ jsxs(Stack, { spacing: 0.5, children: [
+            /* @__PURE__ */ jsx(Typography, { variant: "body2", color: "text.secondary", children: fieldLabel(subFieldDef, subKey) }),
+            preview ? preview(value) : /* @__PURE__ */ jsx(Typography, { variant: "body1", children: value })
+          ] }, subKey);
+        }) }),
+        /* @__PURE__ */ jsx(
+          IconButton,
+          {
+            size: "small",
+            onClick: onEdit,
+            "aria-label": "Edit item",
+            sx: { color: "primary.main" },
+            children: icons?.edit ?? /* @__PURE__ */ jsx(EditOutlinedIcon, { fontSize: "small" })
+          }
+        )
+      ]
+    }
+  );
+}
+function ListItemDialog({
+  title,
+  fieldDef,
+  item,
+  renderers,
+  confirmLabel,
+  onDelete,
+  onConfirm,
+  onClose
+}) {
+  const [draft, setDraft] = React.useState(item);
+  return /* @__PURE__ */ jsxs(Dialog, { open: true, fullWidth: true, maxWidth: "xs", onClose, children: [
+    /* @__PURE__ */ jsxs(DialogTitle, { sx: { pr: 6 }, children: [
+      title,
+      /* @__PURE__ */ jsx(
+        IconButton,
+        {
+          size: "small",
+          onClick: onClose,
+          "aria-label": "Close",
+          sx: { position: "absolute", right: 12, top: 12 },
+          children: /* @__PURE__ */ jsx(CloseIcon, { fontSize: "small" })
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsx(DialogContent, { dividers: true, children: /* @__PURE__ */ jsxs(Stack, { spacing: 2, sx: { pt: 1 }, children: [
+      !!fieldDef.variables?.length && /* @__PURE__ */ jsxs(Stack, { spacing: 1, sx: { p: 2, borderRadius: 1, bgcolor: "grey.100" }, children: [
+        /* @__PURE__ */ jsx(Typography, { variant: "subtitle2", children: "Variables to use" }),
+        /* @__PURE__ */ jsx(Stack, { direction: "row", spacing: 2, divider: /* @__PURE__ */ jsx(Divider, { flexItem: true, orientation: "vertical" }), children: fieldDef.variables.map((variable) => /* @__PURE__ */ jsxs(Stack, { spacing: 0.5, sx: { flex: 1 }, children: [
+          /* @__PURE__ */ jsx(Typography, { variant: "body2", children: variable.token }),
+          /* @__PURE__ */ jsx(Typography, { variant: "caption", color: "text.secondary", children: variable.description })
+        ] }, variable.token)) })
+      ] }),
+      Object.entries(fieldDef.itemFields).map(([subKey, subFieldDef]) => /* @__PURE__ */ jsx(
+        SimpleFieldRenderer,
+        {
+          fieldKey: subKey,
+          fieldDef: subFieldDef,
+          value: draft[subKey],
+          renderers,
+          onChange: (subValue) => setDraft({ ...draft, [subKey]: subValue })
+        },
+        subKey
+      ))
+    ] }) }),
+    /* @__PURE__ */ jsx(DialogActions, { sx: { p: 2 }, children: onDelete ? /* @__PURE__ */ jsxs(Fragment, { children: [
+      /* @__PURE__ */ jsx(Button, { variant: "outlined", color: "error", onClick: onDelete, children: "Delete" }),
+      /* @__PURE__ */ jsx(Button, { variant: "contained", onClick: () => onConfirm(draft), children: confirmLabel })
+    ] }) : /* @__PURE__ */ jsx(
+      Button,
+      {
+        fullWidth: true,
+        variant: "contained",
+        onClick: () => onConfirm(draft),
+        children: confirmLabel
+      }
+    ) })
+  ] });
 }
 
 // src/pods/website-pages/components/PageEditor.tsx
@@ -156,8 +459,8 @@ import {
   VisibilityOff
 } from "@mui/icons-material";
 import {
-  Box,
-  Button,
+  Box as Box2,
+  Button as Button2,
   FormControl,
   MenuItem,
   Select,
@@ -165,6 +468,11 @@ import {
 } from "@mui/material";
 import React2 from "react";
 import { jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
+var DEVICE_LABELS = {
+  desktop: "Desktop",
+  tablet: "Tablet",
+  mobile: "Mobile"
+};
 var PREVIEW_WIDTHS = {
   desktop: 1280,
   tablet: 768,
@@ -175,6 +483,9 @@ function PageEditor({
   blockTypes,
   field,
   renderers,
+  previews,
+  icons,
+  deviceLabels,
   previewUrl,
   pagePath,
   previewContent,
@@ -193,10 +504,10 @@ function PageEditor({
     globals: isGlobal ? { [pagePath]: previewContent } : void 0
   });
   const previewSrc = `${previewUrl}/${routePath === "home" ? "" : routePath}?preview`;
-  return /* @__PURE__ */ jsxs2(Box, { sx: { flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
+  return /* @__PURE__ */ jsxs2(Box2, { sx: { flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
     /* @__PURE__ */ jsxs2(Stack2, { direction: "row", sx: { flex: 1, overflow: "hidden" }, children: [
       /* @__PURE__ */ jsxs2(
-        Box,
+        Box2,
         {
           sx: {
             flex: 1,
@@ -208,7 +519,7 @@ function PageEditor({
           },
           children: [
             !showPreview && /* @__PURE__ */ jsx2(
-              Button,
+              Button2,
               {
                 variant: "outlined",
                 size: "small",
@@ -223,7 +534,9 @@ function PageEditor({
               {
                 blockTypes,
                 field,
-                renderers
+                renderers,
+                previews,
+                icons
               }
             )
           ]
@@ -232,7 +545,7 @@ function PageEditor({
       showPreview && /* @__PURE__ */ jsxs2(Stack2, { sx: { flex: 1, minWidth: 0, bgcolor: "grey.200" }, children: [
         /* @__PURE__ */ jsxs2(Stack2, { direction: "row", spacing: 1, sx: { p: 1.5, flexShrink: 0 }, children: [
           /* @__PURE__ */ jsx2(
-            Button,
+            Button2,
             {
               variant: "outlined",
               size: "small",
@@ -242,7 +555,7 @@ function PageEditor({
               children: "Hide Preview"
             }
           ),
-          /* @__PURE__ */ jsx2(FormControl, { size: "small", children: /* @__PURE__ */ jsxs2(
+          /* @__PURE__ */ jsx2(FormControl, { size: "small", children: /* @__PURE__ */ jsx2(
             Select,
             {
               value: previewWidth,
@@ -255,11 +568,7 @@ function PageEditor({
               ),
               IconComponent: KeyboardArrowDown,
               sx: { bgcolor: "background.paper" },
-              children: [
-                /* @__PURE__ */ jsx2(MenuItem, { value: "desktop", children: "Desktop" }),
-                /* @__PURE__ */ jsx2(MenuItem, { value: "tablet", children: "Tablet" }),
-                /* @__PURE__ */ jsx2(MenuItem, { value: "mobile", children: "Mobile" })
-              ]
+              children: Object.keys(DEVICE_LABELS).map((device) => /* @__PURE__ */ jsx2(MenuItem, { value: device, children: deviceLabels?.[device] ?? DEVICE_LABELS[device] }, device))
             }
           ) })
         ] }),
@@ -287,7 +596,7 @@ function PageEditor({
           borderColor: "divider",
           bgcolor: "background.paper"
         },
-        children: /* @__PURE__ */ jsx2(Button, { variant: "contained", onClick: onPublish, disabled: isSaving, children: "Publish Changes" })
+        children: /* @__PURE__ */ jsx2(Button2, { variant: "contained", onClick: onPublish, disabled: isSaving, children: "Publish Changes" })
       }
     )
   ] });
@@ -312,8 +621,8 @@ function PreviewIframe({
   }, []);
   if (!src) return null;
   const scale = containerWidth > 0 ? Math.min(1, containerWidth / renderWidth) : 0.5;
-  return /* @__PURE__ */ jsx2(Box, { ref: containerRef, sx: { flex: 1, overflow: "hidden", p: 1.5, pt: 0 }, children: /* @__PURE__ */ jsx2(
-    Box,
+  return /* @__PURE__ */ jsx2(Box2, { ref: containerRef, sx: { flex: 1, overflow: "hidden", p: 1.5, pt: 0 }, children: /* @__PURE__ */ jsx2(
+    Box2,
     {
       sx: {
         width: "100%",
@@ -345,7 +654,7 @@ function PreviewIframe({
 }
 
 // src/pods/website-pages/components/SeoEditor.tsx
-import { Box as Box2, Button as Button2, Chip, Stack as Stack3, Typography as Typography2 } from "@mui/material";
+import { Box as Box3, Button as Button3, Chip, Stack as Stack3, Typography as Typography2 } from "@mui/material";
 import { FieldText as FieldText2 } from "m10c-mui-kit/form";
 import { jsx as jsx3, jsxs as jsxs3 } from "react/jsx-runtime";
 function CharacterCount({
@@ -390,9 +699,9 @@ function SeoEditor({
 }) {
   const pageTitle = pageTitleField.value ?? "";
   const description = descriptionField.value ?? "";
-  return /* @__PURE__ */ jsxs3(Box2, { sx: { flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
+  return /* @__PURE__ */ jsxs3(Box3, { sx: { flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
     /* @__PURE__ */ jsx3(
-      Box2,
+      Box3,
       {
         sx: { flex: 1, overflow: "auto", p: 4, pb: 10, bgcolor: "background.level1" },
         children: /* @__PURE__ */ jsxs3(Stack3, { direction: "row", sx: { gap: "56px", justifyContent: "center" }, children: [
@@ -431,7 +740,7 @@ function SeoEditor({
             /* @__PURE__ */ jsxs3(Stack3, { spacing: 1, children: [
               /* @__PURE__ */ jsx3(Typography2, { variant: "subtitle2", children: "Search Preview" }),
               /* @__PURE__ */ jsx3(
-                Box2,
+                Box3,
                 {
                   sx: {
                     bgcolor: "white",
@@ -442,7 +751,7 @@ function SeoEditor({
                   children: /* @__PURE__ */ jsxs3(Stack3, { spacing: 1.5, children: [
                     /* @__PURE__ */ jsxs3(Stack3, { direction: "row", spacing: 1, alignItems: "center", children: [
                       /* @__PURE__ */ jsx3(
-                        Box2,
+                        Box3,
                         {
                           sx: {
                             width: 20,
@@ -515,7 +824,7 @@ function SeoEditor({
             /* @__PURE__ */ jsxs3(Stack3, { spacing: 1, children: [
               /* @__PURE__ */ jsx3(Typography2, { variant: "subtitle2", children: "Social Media Preview" }),
               /* @__PURE__ */ jsxs3(
-                Box2,
+                Box3,
                 {
                   sx: {
                     bgcolor: "white",
@@ -525,7 +834,7 @@ function SeoEditor({
                   },
                   children: [
                     /* @__PURE__ */ jsx3(
-                      Box2,
+                      Box3,
                       {
                         sx: {
                           height: 260,
@@ -605,7 +914,7 @@ function SeoEditor({
           borderColor: "divider",
           bgcolor: "background.paper"
         },
-        children: /* @__PURE__ */ jsx3(Button2, { variant: "contained", onClick: onPublish, disabled: isSaving, children: "Publish Changes" })
+        children: /* @__PURE__ */ jsx3(Button3, { variant: "contained", onClick: onPublish, disabled: isSaving, children: "Publish Changes" })
       }
     )
   ] });
