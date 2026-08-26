@@ -161,7 +161,13 @@ function SimpleFieldRenderer({
   const label = labelOverride ?? fieldLabel(fieldDef, fieldKey);
   const customRenderer = renderers?.[fieldDef.kind];
   if (customRenderer) {
-    return /* @__PURE__ */ jsx(Fragment, { children: customRenderer({ name: fieldKey, label, value: stringValue, onChange }) });
+    return /* @__PURE__ */ jsx(Fragment, { children: customRenderer({
+      name: fieldKey,
+      label,
+      value: stringValue,
+      features: fieldDef.features,
+      onChange
+    }) });
   }
   const fieldProp = {
     name: fieldKey,
@@ -235,6 +241,7 @@ function ListCards({
   const { maxItems, minItems } = fieldDef;
   const isFull = maxItems !== void 0 && items.length >= maxItems;
   const canDelete = items.length > (minItems ?? 0);
+  const isFixedLength = minItems !== void 0 && minItems === maxItems;
   function replaceItem(index, next) {
     const updated = items.slice();
     updated[index] = next;
@@ -251,20 +258,28 @@ function ListCards({
     onChange(updated);
   }
   return /* @__PURE__ */ jsxs(Stack, { spacing: 1.5, children: [
-    /* @__PURE__ */ jsxs(Stack, { direction: "row", alignItems: "center", justifyContent: "space-between", children: [
-      /* @__PURE__ */ jsx(Typography, { variant: "subtitle1", children: fieldLabel(fieldDef, itemLabel) }),
-      /* @__PURE__ */ jsx(
-        Button,
-        {
-          size: "small",
-          startIcon: /* @__PURE__ */ jsx(AddIcon, {}),
-          disabled: isFull,
-          onClick: () => setIsAdding(true),
-          children: "Add"
-        }
-      )
-    ] }),
-    maxItems !== void 0 && /* @__PURE__ */ jsxs(Typography, { variant: "body2", color: "text.secondary", children: [
+    !isFixedLength && /* @__PURE__ */ jsxs(
+      Stack,
+      {
+        direction: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        children: [
+          /* @__PURE__ */ jsx(Typography, { variant: "subtitle1", children: fieldLabel(fieldDef, itemLabel) }),
+          /* @__PURE__ */ jsx(
+            Button,
+            {
+              size: "small",
+              startIcon: /* @__PURE__ */ jsx(AddIcon, {}),
+              disabled: isFull,
+              onClick: () => setIsAdding(true),
+              children: "Add"
+            }
+          )
+        ]
+      }
+    ),
+    maxItems !== void 0 && !isFixedLength && /* @__PURE__ */ jsxs(Typography, { variant: "body2", color: "text.secondary", children: [
       items.length,
       " of ",
       maxItems,
@@ -656,7 +671,7 @@ function PreviewIframe({
 // src/pods/website-pages/components/SeoEditor.tsx
 import { Box as Box3, Button as Button3, Chip, Stack as Stack3, Typography as Typography2 } from "@mui/material";
 import { FieldText as FieldText2 } from "m10c-mui-kit/form";
-import { jsx as jsx3, jsxs as jsxs3 } from "react/jsx-runtime";
+import { Fragment as Fragment2, jsx as jsx3, jsxs as jsxs3 } from "react/jsx-runtime";
 function CharacterCount({
   value,
   min,
@@ -688,6 +703,7 @@ function CharacterCount({
 function SeoEditor({
   pageTitleField,
   descriptionField,
+  renderers,
   imageField,
   renderImageField,
   imagePreviewUrl,
@@ -707,31 +723,45 @@ function SeoEditor({
         children: /* @__PURE__ */ jsxs3(Stack3, { direction: "row", sx: { gap: "56px", justifyContent: "center" }, children: [
           /* @__PURE__ */ jsxs3(Stack3, { sx: { width: 571 }, spacing: 3, children: [
             /* @__PURE__ */ jsxs3(Stack3, { spacing: 1, children: [
-              /* @__PURE__ */ jsx3(Typography2, { variant: "subtitle2", children: "Page Title" }),
-              /* @__PURE__ */ jsx3(
-                FieldText2,
-                {
-                  field: pageTitleField,
-                  hiddenLabel: true,
-                  size: "small",
-                  fullWidth: true
-                }
-              ),
+              renderers?.text ? renderers.text({
+                name: "pageTitle",
+                label: "Page Title",
+                value: pageTitleField.value ?? null,
+                onChange: pageTitleField.handleValueChange
+              }) : /* @__PURE__ */ jsxs3(Fragment2, { children: [
+                /* @__PURE__ */ jsx3(Typography2, { variant: "subtitle2", children: "Page Title" }),
+                /* @__PURE__ */ jsx3(
+                  FieldText2,
+                  {
+                    field: pageTitleField,
+                    hiddenLabel: true,
+                    size: "small",
+                    fullWidth: true
+                  }
+                )
+              ] }),
               /* @__PURE__ */ jsx3(CharacterCount, { value: pageTitle, min: 45, max: 60 })
             ] }),
             /* @__PURE__ */ jsxs3(Stack3, { spacing: 1, children: [
-              /* @__PURE__ */ jsx3(Typography2, { variant: "subtitle2", children: "Description" }),
-              /* @__PURE__ */ jsx3(
-                FieldText2,
-                {
-                  field: descriptionField,
-                  hiddenLabel: true,
-                  size: "small",
-                  fullWidth: true,
-                  multiline: true,
-                  rows: 4
-                }
-              ),
+              renderers?.textarea ? renderers.textarea({
+                name: "description",
+                label: "Description",
+                value: descriptionField.value ?? null,
+                onChange: descriptionField.handleValueChange
+              }) : /* @__PURE__ */ jsxs3(Fragment2, { children: [
+                /* @__PURE__ */ jsx3(Typography2, { variant: "subtitle2", children: "Description" }),
+                /* @__PURE__ */ jsx3(
+                  FieldText2,
+                  {
+                    field: descriptionField,
+                    hiddenLabel: true,
+                    size: "small",
+                    fullWidth: true,
+                    multiline: true,
+                    rows: 4
+                  }
+                )
+              ] }),
               /* @__PURE__ */ jsx3(CharacterCount, { value: description, min: 100, max: 150 })
             ] }),
             imageField && renderImageField && renderImageField(imageField)

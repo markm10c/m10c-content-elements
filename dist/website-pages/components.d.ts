@@ -39,6 +39,8 @@ declare function PageEditor({ blockTypes, field, renderers, previews, icons, dev
 type Props = {
     pageTitleField: FieldProp<string | null>;
     descriptionField: FieldProp<string | null>;
+    /** Draws the text fields, for an app whose inputs look nothing like these. */
+    renderers?: BlockFieldRenderers;
     imageField?: FieldProp<string | null>;
     renderImageField?: (field: FieldProp<string | null>) => React.ReactNode;
     imagePreviewUrl?: string;
@@ -50,6 +52,6 @@ type Props = {
     isSaving?: boolean;
     onPublish: () => void;
 };
-declare function SeoEditor({ pageTitleField, descriptionField, imageField, renderImageField, imagePreviewUrl, faviconUrl, fallbackTitle, siteName, isSaving, onPublish, }: Props): React.JSX.Element;
+declare function SeoEditor({ pageTitleField, descriptionField, renderers, imageField, renderImageField, imagePreviewUrl, faviconUrl, fallbackTitle, siteName, isSaving, onPublish, }: Props): React.JSX.Element;
 
 export { BlocksField, PageEditor, SeoEditor };
